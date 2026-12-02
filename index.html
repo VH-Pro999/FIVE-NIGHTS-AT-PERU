@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="FIVE NIGHTS AT PERÚ'S: juego de terror 2D inspirado en el Palacio de Gobierno peruano.">
+<meta name="theme-color" content="#090d12">
+<title>FIVE NIGHTS AT PERÚ'S</title>
+<style>
+:root{--gold:#e8c36f;--red:#9e302e;--dark:#090d12;--panel:#171d24}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#080b10;color:#f4eee2;font-family:Arial,Helvetica,sans-serif}
+body{display:flex;align-items:stretch;justify-content:center;overscroll-behavior:none}
+button{font:800 12px Arial,sans-serif;letter-spacing:.35px;color:#f8f3e8;background:#26313d;border:1px solid #756a59;border-radius:5px;padding:8px 11px;cursor:pointer;touch-action:manipulation;user-select:none}
+button:hover:not(:disabled){background:#3b4857;border-color:var(--gold)}
+button:active:not(:disabled){transform:translateY(1px);filter:brightness(1.2)}
+button:disabled{opacity:.35;cursor:default;transform:none}
+[hidden]{display:none!important}
+.game{width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;min-height:0;background:#0e141b;overflow:hidden;border:1px solid #66563e}
+.topbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:linear-gradient(90deg,#171c23,#302b27 52%,#171c23);border-bottom:2px solid #8e7448;min-height:49px}
+.brand{font-weight:900;letter-spacing:1.5px;font-size:clamp(13px,2vw,21px);color:#f2d28d;white-space:nowrap;text-shadow:2px 2px #401c19}
+.stats{display:flex;align-items:center;gap:clamp(8px,1.8vw,22px);font:800 12px Arial,sans-serif;white-space:nowrap}
+.stat b{color:#f4d38d;margin-left:4px}.budget-label{display:inline-block}.power{display:inline-block;width:clamp(48px,8vw,105px);height:8px;background:#080b0e;border:1px solid #62666b;border-radius:8px;overflow:hidden;vertical-align:middle;margin-left:4px}.power i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d94a3d,#eacb64,#68cf8f);transition:width .12s linear}
+.top-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}.sound-btn,.pause-btn{flex:0 0 auto;min-width:35px;height:32px;padding:0 8px;border:1px solid #8e7448;background:#20262d;color:#f4d18a;font-size:16px;line-height:1;border-radius:5px}.sound-btn.muted{color:#8c9298;border-color:#4c5157;background:#14191e}.pause-btn:disabled{opacity:.35;cursor:default}
+.stage{position:relative;display:flex;flex:1 1 auto;flex-direction:column;min-height:0;padding:7px;background:#070a0e;gap:6px}
+.screen-wrap{position:relative;display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-height:0;width:100%;margin:0 auto;border:2px solid #5a6068;background:#05080c;overflow:hidden}
+canvas{display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:16/9;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+.screen-label{position:absolute;top:9px;left:10px;z-index:2;font:800 10px Arial,sans-serif;letter-spacing:1px;color:#e8dfcb;background:#101820dc;padding:6px 8px;border:1px solid #69645a;border-radius:3px;pointer-events:none}
+.warning{position:absolute;top:9px;right:10px;z-index:2;font:900 10px Arial,sans-serif;letter-spacing:1px;color:#ffd36f;background:#29140fee;border:1px solid #ae553c;padding:6px 8px;border-radius:3px;display:none;pointer-events:none;animation:warningPulse .8s infinite alternate}
+@keyframes warningPulse{to{filter:brightness(1.7)}}
+.actionbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;flex:0 0 auto;min-height:47px}
+.actionbar button{min-width:0;padding:8px 4px;font-size:clamp(9px,1.05vw,12px);line-height:1.15;white-space:normal}
+.actionbar button.active{background:#8e2928;border-color:#f1c477;color:#fff1c9;box-shadow:inset 0 0 0 1px #f1c47755}
+.camera-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:0 0 auto;min-height:47px}
+.camera-controls button{min-width:0;padding:7px 3px;font-size:clamp(8px,.95vw,11px);line-height:1.1;white-space:normal}
+.camera-controls button.selected{background:#8e2928;border-color:#f1c477;color:#fff1c9}
+.camera-controls .closemon{background:#634020;border-color:#dbb56e}
+.overlay{position:absolute;inset:0;background:#05080ef0;display:flex;align-items:center;justify-content:center;padding:12px;z-index:5}
+.modal{max-width:590px;width:min(590px,94vw);max-height:96%;overflow:auto;text-align:center;background:linear-gradient(145deg,#202832,#10161d);border:2px solid #a27d43;box-shadow:0 15px 50px #000;border-radius:8px;padding:clamp(16px,3vw,28px)}
+h1{font-size:clamp(27px,5.2vw,52px);line-height:1.02;margin:0 0 12px;color:#f4d18a;text-transform:uppercase;text-shadow:3px 3px #6b2520;letter-spacing:1.5px}
+.subtitle{font:900 11px Arial,sans-serif;color:#e9e1d3;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:15px}
+.intro{font:14px/1.5 Arial,sans-serif;color:#d6dce1;max-width:480px;margin:0 auto 18px}.credits{margin:13px auto 0;max-width:480px;text-align:left;color:#aeb7bf;font-size:10px;line-height:1.45}.credits summary{cursor:pointer;color:#d7c29a;text-align:center;font-weight:800;letter-spacing:1px;padding:5px}.credits ul{margin:6px 0 0;padding-left:17px}.credits a{color:#e5c77f;text-decoration:underline}.credits p{margin:6px 0 0;color:#d4b991}
+.start{background:#8d2927;border:1px solid #e3b36d;padding:12px 23px;font-size:13px;letter-spacing:1px}
+.image-status{margin:10px auto 0;color:#c2b28e;font-size:10px;font-weight:800;letter-spacing:1px;line-height:1.4;min-height:14px}
+.image-status.warn{color:#e7ad70}
+.nightcard{display:none}.nightcard p{font:14px/1.5 Arial,sans-serif;color:#dce2e7}.nightcard h2,.admincard h2{color:#f4d18a;font-size:24px;margin:0 0 8px}
+.admincard,.pausecard{display:none}.pausecard h2{color:#f4d18a;font-size:30px;margin:0 0 10px}.pause-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}.admin-note{font-size:11px;color:#b8c0c8;line-height:1.35;margin:5px 0 14px}
+.ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 16px;text-align:left}
+.ai-grid label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#111820;border:1px solid #4a5159;border-radius:5px;font-size:11px;color:#e8dfcb}
+.ai-grid input{width:58px;padding:7px 4px;background:#080d12;color:#fff;border:1px solid #927b58;border-radius:4px;font-weight:800;text-align:center}
+.admin-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.death-overlay{display:none;position:fixed;inset:0;z-index:30;background:#000;overflow:hidden;align-items:center;justify-content:center}
+.death-overlay.show{display:flex;animation:deathFlash 1.1s steps(2,end) forwards}
+.death-image{width:100vw;height:100vh;object-fit:cover;filter:contrast(1.4) saturate(1.3);animation:deathZoom 1.1s cubic-bezier(.1,.8,.2,1) forwards}
+.death-caption{position:absolute;bottom:5vh;left:0;width:100%;text-align:center;font-weight:1000;font-size:clamp(20px,4vw,44px);letter-spacing:4px;color:#fff;text-shadow:0 0 12px #f00,3px 3px #600}
+@keyframes deathZoom{0%{transform:scale(.16) rotate(-7deg);opacity:.15}18%{transform:scale(.58) rotate(4deg);opacity:1}42%{transform:scale(1.15) rotate(-3deg)}70%{transform:scale(1.42) rotate(2deg)}100%{transform:scale(1.85) rotate(-1deg)}}
+@keyframes deathFlash{0%,12%,28%,45%,63%,82%,100%{background:#000}8%,22%,39%,57%,76%,94%{background:#9b0000}}
+@media(max-width:700px){.stat-budget{max-width:105px;white-space:normal;line-height:1.05;display:flex;align-items:center;flex-wrap:wrap;column-gap:2px}.budget-label{font-size:8px}.stat-budget .power{flex-basis:100%;margin:2px 0 0;max-width:100%;height:5px}.topbar{padding:6px 7px;gap:6px;min-height:48px}.brand{font-size:11px;letter-spacing:.7px;white-space:normal;max-width:33%;line-height:1.05}.stats{gap:6px;font-size:9px}.sound-btn,.pause-btn{min-width:29px;height:27px;font-size:13px;padding:0 6px}.power{width:40px;height:7px}.stage{padding:4px;gap:4px}.screen-wrap{border-width:1px}.screen-label,.warning{font-size:8px;padding:4px 5px;top:5px}.actionbar{gap:3px;min-height:43px}.actionbar button{font-size:8px;padding:5px 2px;letter-spacing:0}.camera-controls{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;min-height:0}.camera-controls button{font-size:8px;padding:5px 2px}.camera-controls .closemon{grid-column:span 2}.ai-grid{gap:6px}.ai-grid label{font-size:9px;padding:7px}.ai-grid input{width:47px}.modal{padding:14px}.intro{font-size:12px}}
+@media(max-width:390px){.stat-budget{max-width:84px;font-size:7px}.budget-label{font-size:7px}.stat-budget .power{width:100%;flex-basis:100%}.topbar{gap:4px;padding-left:5px;padding-right:5px}.brand{max-width:25%;font-size:10px}.stats{gap:4px;font-size:8px}.power{width:30px}.top-actions{gap:3px}.sound-btn,.pause-btn{min-width:26px;width:26px;padding:0;font-size:12px}}
+@media(max-height:520px){.topbar{min-height:37px;padding:3px 8px}.stage{padding:3px;gap:3px}.actionbar{min-height:35px}.actionbar button{padding:4px 2px;font-size:8px}.camera-controls{gap:3px}.camera-controls button{padding:4px 2px}.modal{padding:9px}.intro{margin-bottom:8px}.subtitle{margin-bottom:8px}.ai-grid{margin:6px 0}.admin-note{margin:4px 0 8px}}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="topbar">
+    <div class="brand">FIVE NIGHTS AT PERÚ'S</div>
+    <div class="stats">
+      <div class="stat">NOCHE <b id="nightTxt">1</b></div>
+      <div class="stat">HORA <b id="hourTxt">12 AM</b></div>
+      <div class="stat stat-budget"><span class="budget-label">PRESUPUESTO NACIONAL</span> <b id="powerTxt">100%</b><span class="power"><i id="powerBar"></i></span></div>
+    </div>
+    <div class="top-actions">
+      <button class="pause-btn" id="pauseBtn" type="button" title="Pausar partida" aria-label="Pausar partida" disabled>Ⅱ</button>
+      <button class="sound-btn" id="soundBtn" type="button" title="Silenciar sonidos" aria-label="Silenciar sonidos">♫</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="screen-wrap">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Oficina presidencial del Palacio de Gobierno"></canvas>
+      <div class="screen-label" id="screenLabel">OFICINA PRESIDENCIAL</div>
+      <div class="warning" id="warning">MOVIMIENTO DETECTADO</div>
+      <div class="overlay" id="overlay">
+        <div class="modal" id="startModal">
+          <h1>FIVE NIGHTS<br>AT PERÚ'S</h1>
+          <div class="subtitle">La historia nunca duerme</div>
+          <div class="intro">Eres el presidente y debes proteger el Palacio de Gobierno durante cinco noches. Cada noche dura 3 minutos. Vigila las cámaras, controla las luces y las puertas, y evita que los animatrónicos lleguen a tu oficina.</div>
+          <button class="start" id="startBtn" type="button">COMENZAR</button>
+          <div class="image-status" id="imageStatus" aria-live="polite">CARGANDO RETRATOS · 0/5</div>
+          <details class="credits">
+            <summary>CRÉDITOS DE IMÁGENES</summary>
+            <ul>
+              <li>Martín Vizcarra: Galería del Ministerio de Relaciones Exteriores, fotografía de 2018; <a href="https://commons.wikimedia.org/wiki/File:Mart%C3%ADn_Vizcarra_Cornejo_(square_portrait).png" target="_blank" rel="noopener">archivo principal</a>, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>.</li>
+              <li>Respaldo de Vizcarra: Ministerio de Relaciones Exteriores; <a href="https://commons.wikimedia.org/wiki/File:President_Mart%C3%ADn_Vizcarra.jpg" target="_blank" rel="noopener">archivo alternativo</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC BY-SA 2.0</a>.</li>
+              <li>Keiko Fujimori (Golden Freddy): Congreso de la República del Perú; recorte de Athenchen, <a href="https://commons.wikimedia.org/wiki/File:Keiko_Fujimori_2_(cropped).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>.</li>
+              <li>Alberto Fujimori (Chica): Gobierno del Perú; <a href="https://commons.wikimedia.org/wiki/File:Retrato_de_Alberto_Fujimori_(cropped).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, marcada como dominio público por el autor en Flickr.</li>
+              <li>Alan García (Foxy): Congreso de la República del Perú, <a href="https://commons.wikimedia.org/wiki/File:Alan_G._L._Garc%C3%ADa_P%C3%A9rez.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. La ficha de Commons indica que esta versión fue ampliada digitalmente con IA.</li>
+              <li>Pedro Castillo (Bonnie): Presidencia de la República del Perú, <a href="https://commons.wikimedia.org/wiki/File:Pedro_Castillo_(cropped).png" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li>
+            </ul>
+            <p>Los retratos se cargan desde Wikimedia Commons. Se ajustan y recortan para mostrarse en el juego. Si una imagen externa no carga, aparecerá un retrato gráfico de respaldo.</p>
+          </details>
+        </div>
+        <div class="modal nightcard" id="messageModal">
+          <h2 id="messageTitle">NOCHE SUPERADA</h2>
+          <p id="messageText">Has resistido hasta las 6 AM.</p>
+          <button class="start" id="continueBtn" type="button">CONTINUAR</button>
+        </div>
+        <div class="modal pausecard" id="pauseModal">
+          <h2>PAUSA</h2>
+          <div class="subtitle">PARTIDA DETENIDA</div>
+          <div class="pause-actions">
+            <button class="start" id="resumeBtn" type="button">CONTINUAR</button>
+            <button id="pauseMenuBtn" type="button">VOLVER AL MENÚ</button>
+          </div>
+        </div>
+        <div class="modal admincard" id="adminModal">
+          <h2>NOCHE PERSONALIZADA</h2>
+          <div class="admin-note">Ajusta la IA de cada animatrónico entre 0 y 20.</div>
+          <div class="ai-grid">
+            <label>VIZCARRA · FREDDY <input id="aiViz" type="number" min="0" max="20" value="5"></label>
+            <label>CASTILLO · BONNIE <input id="aiCas" type="number" min="0" max="20" value="5"></label>
+            <label>ALBERTO FUJIMORI · CHICA <input id="aiFuj" type="number" min="0" max="20" value="5"></label>
+            <label>ALAN · FOXY <input id="aiAlan" type="number" min="0" max="20" value="5"></label>
+          </div>
+          <div class="admin-actions">
+            <button class="start" id="readyCustom" type="button">READY</button>
+            <button id="adminBack" type="button">VOLVER</button>
+          </div>
+        </div>
+      </div>
+      <div class="death-overlay" id="deathOverlay" aria-hidden="true">
+        <img class="death-image" id="deathImage" alt="Jumpscare">
+        <div class="death-caption">¡GOLPE DE ESTADO!</div>
+      </div>
+    </div>
+    <div class="actionbar" id="officeControls" hidden>
+      <button id="leftLightBtn" type="button">◉ LUZ IZQ.</button>
+      <button id="leftDoorBtn" type="button">▣ PUERTA IZQ.</button>
+      <button id="monitorBtn" type="button">▤ CÁMARAS</button>
+      <button id="rightDoorBtn" type="button">▣ PUERTA DER.</button>
+      <button id="rightLightBtn" type="button">◉ LUZ DER.</button>
+    </div>
+    <div class="camera-controls" id="cameraControls" hidden>
+      <button data-cam="salon" type="button">CAM 01 · SALÓN</button>
+      <button data-cam="comedor" type="button">CAM 02 · COMEDOR</button>
+      <button data-cam="archivo" type="button">CAM 03 · ARCHIVO</button>
+      <button data-cam="prensa" type="button">CAM 04 · PRENSA</button>
+      <button data-cam="balcon" type="button">CAM 05 · BALCÓN</button>
+      <button data-cam="pasillo" type="button">CAM 2B · PASILLO</button>
+      <button class="closemon" id="monitorClose" type="button">BAJAR MONITOR</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const canvas=document.getElementById('gameCanvas');
+  const ctx=canvas.getContext('2d');
+  const $=id=>document.getElementById(id);
+  const ui={
+    overlay:$('overlay'),start:$('startModal'),message:$('messageModal'),admin:$('adminModal'),
+    startBtn:$('startBtn'),continueBtn:$('continueBtn'),pause:$('pauseModal'),pauseBtn:$('pauseBtn'),resumeBtn:$('resumeBtn'),pauseMenuBtn:$('pauseMenuBtn'),night:$('nightTxt'),hour:$('hourTxt'),
+    power:$('powerTxt'),bar:$('powerBar'),label:$('screenLabel'),warning:$('warning'),
+    officeControls:$('officeControls'),cameraControls:$('cameraControls'),
+    leftLight:$('leftLightBtn'),leftDoor:$('leftDoorBtn'),monitor:$('monitorBtn'),
+    rightDoor:$('rightDoorBtn'),rightLight:$('rightLightBtn'),monitorClose:$('monitorClose'),
+    death:$('deathOverlay'),deathImage:$('deathImage'),sound:$('soundBtn'),
+    messageTitle:$('messageTitle'),messageText:$('messageText')
+  };
+  const cameraNames={salon:'SALÓN DE HONOR',comedor:'COMEDOR',archivo:'ARCHIVO',prensa:'SALA DE PRENSA',balcon:'BALCÓN',pasillo:'PASILLO CENTRAL'};
+  const portraits={};
+  let activeJumpscareId=null;
+  const portraitStates={viz:'loading',kei:'loading',fuj:'loading',alan:'loading',cas:'loading'};
+  const imageUrls={
+    viz:[
+      'https://upload.wikimedia.org/wikipedia/commons/b/b8/Mart%C3%ADn_Vizcarra_Cornejo_%28square_portrait%29.png',
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/President_Mart%C3%ADn_Vizcarra.jpg/960px-President_Mart%C3%ADn_Vizcarra.jpg'
+    ],
+    kei:[
+      'https://upload.wikimedia.org/wikipedia/commons/6/68/Keiko_Fujimori_2_%28cropped%29.jpg',
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Keiko_Fujimori_2_%28cropped%29.jpg/500px-Keiko_Fujimori_2_%28cropped%29.jpg'
+    ],
+    fuj:[
+      'https://upload.wikimedia.org/wikipedia/commons/8/8c/Retrato_de_Alberto_Fujimori_%28cropped%29.jpg',
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Retrato_de_Alberto_Fujimori_%28cropped%29.jpg/500px-Retrato_de_Alberto_Fujimori_%28cropped%29.jpg'
+    ],
+    alan:[
+      'https://upload.wikimedia.org/wikipedia/commons/3/31/Alan_G._L._Garc%C3%ADa_P%C3%A9rez.jpg',
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Alan_G._L._Garc%C3%ADa_P%C3%A9rez.jpg/500px-Alan_G._L._Garc%C3%ADa_P%C3%A9rez.jpg'
+    ],
+    cas:[
+      'https://upload.wikimedia.org/wikipedia/commons/4/43/Pedro_Castillo_%28cropped%29.png',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Pedro_Castillo_%28cropped%29.png/250px-Pedro_Castillo_%28cropped%29.png'
+    ]
+  };
+  function updatePortraitStatus(){
+    const status=document.getElementById('imageStatus');if(!status)return;
+    const values=Object.values(portraitStates);
+    const loaded=values.filter(value=>value==='loaded').length;
+    const finished=values.filter(value=>value!=='loading').length;
+    const fallback=values.filter(value=>value==='fallback').length;
+    status.classList.toggle('warn',fallback>0);
+    if(finished===values.length){
+      status.textContent=fallback===0?'RETRATOS CARGADOS · 5/5':`RETRATOS CARGADOS · ${loaded}/5 (RESPALDO GRÁFICO PARA ${fallback})`;
+    }else status.textContent=`CARGANDO RETRATOS · ${loaded}/5`;
+  }
+  function loadPortrait(id,urls){
+    const img=new Image();img.decoding='async';let index=0;
+    img.onload=()=>{
+      portraits[id]=img;portraitStates[id]='loaded';updatePortraitStatus();
+      if(state==='jumpscare'&&activeJumpscareId===id)ui.deathImage.src=img.src;
+    };
+    img.onerror=()=>{
+      index++;
+      if(index<urls.length){img.src=urls[index];}
+      else{portraitStates[id]='fallback';updatePortraitStatus();}
+    };
+    img.src=urls[0];portraits[id]=img;
+  }
+  Object.entries(imageUrls).forEach(([id,urls])=>loadPortrait(id,urls));
+  updatePortraitStatus();
+
+  const enemyDefs=[
+    {id:'viz',name:'VIZCARRA',role:'FREDDY',kind:'bear',color:'#76503b',path:['salon','archivo','pasillo','right'],minMove:42,maxMove:58},
+    {id:'fuj',name:'ALBERTO FUJIMORI',role:'CHICA',kind:'bird',color:'#d4ad32',path:['comedor','archivo','pasillo','right'],minMove:43,maxMove:61},
+    {id:'cas',name:'CASTILLO',role:'BONNIE',kind:'rabbit',color:'#6251a0',path:['prensa','salon','pasillo','left'],minMove:40,maxMove:57},
+    {id:'alan',name:'ALAN GARCÍA',role:'FOXY',kind:'fox',color:'#a83a31',path:['balcon','pasillo','left'],minMove:1,maxMove:1}
+  ];
+  const goldenDef={id:'kei',name:'KEIKO',role:'GOLDEN FREDDY',kind:'golden',color:'#d6ad37'};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  const TIME_SCALE=2; // 2 segundos de juego por cada segundo real: una noche dura 3 minutos.
+  const NIGHT_GAME_SECONDS=360;
+
+  let state='menu',night=1,elapsed=0,power=100,lastTick=0;
+  let monitor=false,selectedCam='salon',leftClosed=false,rightClosed=false,leftLight=false,rightLight=false;
+  let foxCharge=0,foxRunning=false,foxRunAt=0,blackout=false,blackoutDeadline=0;
+  let goldenPoster=false,goldenOfficeActive=false,goldenAttackAt=null,goldenFound=false;
+  let enemies=[],customMode=false,customAI=null,adminProgress=0,deathTimer=null,raf=0;
+
+  // Audio procedural generado con Web Audio. No depende de archivos externos.
+  let audioCtx=null,masterGain=null,noiseBuffer=null,audioEnabled=true,ambienceNodes=[],ambienceActive=false,ambienceClock=null;
+  function ensureAudio(){
+    if(!audioEnabled)return false;
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+    if(!audioCtx){audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.78;masterGain.connect(audioCtx.destination);}
+    if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+    return true;
+  }
+  function getNoiseBuffer(){
+    if(noiseBuffer||!audioCtx)return noiseBuffer;
+    const length=audioCtx.sampleRate*2;noiseBuffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate);
+    const data=noiseBuffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=Math.random()*2-1;return noiseBuffer;
+  }
+  function tone(freq,duration,volume=.05,type='sine',endFreq=null,delay=0){
+    if(!ensureAudio())return;const now=audioCtx.currentTime+delay,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(Math.max(1,freq),now);if(endFreq)osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),now+duration);
+    gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+duration+.03);
+  }
+  function noiseBurst(duration=.18,volume=.04,filterType='lowpass',frequency=900,delay=0){
+    if(!ensureAudio())return;const now=audioCtx.currentTime+delay,src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+    src.buffer=getNoiseBuffer();filter.type=filterType;filter.frequency.setValueAtTime(frequency,now);filter.Q.value=.7;
+    gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    src.connect(filter);filter.connect(gain);gain.connect(masterGain);src.start(now);src.stop(now+duration+.03);
+  }
+  function startAmbience(){
+    if(!ensureAudio()||ambienceActive)return;ambienceActive=true;
+    const roomNoise=audioCtx.createBufferSource(),low=audioCtx.createBiquadFilter(),airGain=audioCtx.createGain();
+    roomNoise.buffer=getNoiseBuffer();roomNoise.loop=true;low.type='lowpass';low.frequency.value=340;low.Q.value=.35;airGain.gain.value=.018;
+    roomNoise.connect(low);low.connect(airGain);airGain.connect(masterGain);roomNoise.start();ambienceNodes.push(roomNoise,low,airGain);
+    const hum=audioCtx.createOscillator(),humGain=audioCtx.createGain();hum.type='sine';hum.frequency.value=54;humGain.gain.value=.012;hum.connect(humGain);humGain.connect(masterGain);hum.start();ambienceNodes.push(hum,humGain);
+    const distant=audioCtx.createOscillator(),distantGain=audioCtx.createGain();distant.type='triangle';distant.frequency.value=87;distantGain.gain.value=.0025;distant.connect(distantGain);distantGain.connect(masterGain);distant.start();ambienceNodes.push(distant,distantGain);
+    if(ambienceClock)clearInterval(ambienceClock);ambienceClock=setInterval(()=>{if(state==='playing'&&audioEnabled){tone(1380,.022,.007,'square');noiseBurst(.025,.005,'highpass',1900,.004);}},7100);
+  }
+  function stopAmbience(){
+    if(!ambienceActive)return;ambienceActive=false;if(ambienceClock){clearInterval(ambienceClock);ambienceClock=null;}
+    if(!audioCtx)return;const now=audioCtx.currentTime;
+    ambienceNodes.forEach(node=>{try{if(node.gain)node.gain.setTargetAtTime(.0001,now,.06);if(typeof node.stop==='function')node.stop(now+.35);}catch(_){}});ambienceNodes=[];
+  }
+  function playLightSound(on){noiseBurst(.035,.025,'highpass',2600);tone(on?175:120,.075,.018,'square',on?210:85,.015);}
+  function playDoorSound(side,closed){
+    noiseBurst(closed?.42:.28,closed?.065:.045,'lowpass',closed?520:760);
+    tone(closed?72:105,closed?.34:.22,closed?.07:.05,'triangle',closed?48:155);
+    tone(closed?185:260,.11,.023,'square',closed?120:190,.08);tone(side==='left'?42:46,.20,.03,'sine',32,.02);
+  }
+  function playMonitorSound(open){
+    if(open){noiseBurst(.42,.06,'bandpass',1250);tone(620,.13,.03,'sine',880,.02);tone(430,.18,.018,'triangle',260,.16);}
+    else{noiseBurst(.16,.034,'highpass',2200);tone(520,.12,.024,'sine',180,.015);}
+  }
+  function playCameraSwitch(){noiseBurst(.12,.035,'bandpass',1650);tone(980,.045,.017,'square',540,.015);}
+  function playJumpscare(){
+    noiseBurst(.95,.24,'bandpass',1500);noiseBurst(.76,.15,'highpass',3100,.035);
+    tone(118,.84,.19,'sawtooth',58);tone(740,.66,.085,'square',190,.025);tone(1030,.50,.055,'sawtooth',260,.09);tone(62,.98,.18,'sine',35,.08);
+  }
+  function playPowerDown(){tone(165,.65,.065,'sawtooth',42);noiseBurst(.45,.045,'lowpass',300,.08);}
+  function playWin(){tone(523,.20,.035,'sine');tone(659,.24,.035,'sine',null,.18);tone(784,.36,.04,'sine',null,.38);}
+  function updateSoundButton(){ui.sound.textContent=audioEnabled?'♫':'×';ui.sound.classList.toggle('muted',!audioEnabled);ui.sound.title=audioEnabled?'Silenciar sonidos':'Activar sonidos';ui.sound.setAttribute('aria-label',ui.sound.title);}
+  function toggleAudio(){
+    audioEnabled=!audioEnabled;updateSoundButton();
+    if(!audioEnabled){if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.025);stopAmbience();return;}
+    if(ensureAudio()){masterGain.gain.setTargetAtTime(.78,audioCtx.currentTime,.06);if(state==='playing')startAmbience();}
+  }
+
+  function aiLevel(id){
+    if(customMode&&customAI)return customAI[id]??0;
+    const levels={
+      // Dificultad aumentada en +1 para cada animatrónico en cada noche.
+      viz:[2,3,5,8,11],
+      cas:[1,2,3,6,9],
+      fuj:[1,2,3,6,9],
+      alan:[1,1,2,6,10]
+    };
+    return (levels[id]||[0,0,0,0,0])[night-1]||0;
+  }
+  function nextMoveTime(enemy){
+    const ai=aiLevel(enemy.id);if(ai<=0)return Infinity;
+    const speed=.82+ai*.15;
+    return elapsed+rand(enemy.minMove,enemy.maxMove)/speed;
+  }
+  function updateActionButtons(){
+    const active=state==='playing'&&!monitor&&!blackout;
+    ui.pauseBtn.disabled=!(state==='playing'||state==='paused');
+    ui.pauseBtn.textContent=state==='paused'?'▶':'Ⅱ';
+    ui.pauseBtn.title=state==='paused'?'Reanudar partida':'Pausar partida';
+    ui.pauseBtn.setAttribute('aria-label',ui.pauseBtn.title);
+    ui.officeControls.hidden=!(state==='playing'&&!monitor);
+    ui.cameraControls.hidden=!(state==='playing'&&monitor);
+    ui.leftLight.textContent=leftLight?'◉ APAGAR LUZ':'◉ LUZ IZQ.';
+    ui.rightLight.textContent=rightLight?'◉ APAGAR LUZ':'◉ LUZ DER.';
+    ui.leftDoor.textContent=leftClosed?'▣ ABRIR PUERTA':'▣ PUERTA IZQ.';
+    ui.rightDoor.textContent=rightClosed?'▣ ABRIR PUERTA':'▣ PUERTA DER.';
+    [[ui.leftLight,leftLight],[ui.rightLight,rightLight],[ui.leftDoor,leftClosed],[ui.rightDoor,rightClosed]].forEach(([b,on])=>b.classList.toggle('active',on));
+    [ui.leftLight,ui.leftDoor,ui.rightDoor,ui.rightLight].forEach(b=>b.disabled=!active);
+    ui.monitor.disabled=state!=='playing'||blackout;
+    ui.monitorClose.disabled=state!=='playing'||!monitor;
+    document.querySelectorAll('[data-cam]').forEach(b=>{b.disabled=state!=='playing'||!monitor;b.classList.toggle('selected',b.dataset.cam===selectedCam);});
+  }
+  function resetNight(){
+    elapsed=0;power=100;monitor=false;selectedCam='salon';leftClosed=false;rightClosed=false;leftLight=false;rightLight=false;
+    foxCharge=0;foxRunning=false;foxRunAt=0;blackout=false;blackoutDeadline=0;
+    goldenPoster=false;goldenOfficeActive=false;goldenAttackAt=null;goldenFound=false;
+    enemies=enemyDefs.map(def=>({...def,index:0,room:def.path[0],nextMove:nextMoveTime(def),atDoorAt:null,blockedAt:null}));
+    setWarning('');draw();updateUI();
+  }
+  function start(){
+    stopAmbience();ensureAudio();customMode=false;customAI=null;night=1;resetNight();state='playing';
+    ui.pause.style.display='none';ui.overlay.style.display='none';startAmbience();tone(330,.16,.025,'sine',440);lastTick=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);updateUI();
+  }
+  function beginNextNight(){
+    if(customMode||night>=5){returnToTitle();return;}
+    night++;resetNight();state='playing';ui.pause.style.display='none';ui.overlay.style.display='none';startAmbience();tone(330,.16,.025,'sine',440);
+    lastTick=performance.now();raf=requestAnimationFrame(loop);updateUI();
+  }
+  function returnToTitle(){
+    cancelAnimationFrame(raf);stopAmbience();if(deathTimer){clearTimeout(deathTimer);deathTimer=null;}
+    state='menu';activeJumpscareId=null;monitor=false;customMode=false;customAI=null;goldenOfficeActive=false;goldenPoster=false;adminProgress=0;
+    ui.death.classList.remove('show');ui.overlay.style.display='flex';ui.start.style.display='block';ui.message.style.display='none';ui.admin.style.display='none';ui.pause.style.display='none';
+    ui.officeControls.hidden=true;ui.cameraControls.hidden=true;ui.startBtn.textContent='COMENZAR';updateActionButtons();
+  }
+  function pauseGame(){
+    if(state==='playing'){
+      state='paused';adminProgress=0;cancelAnimationFrame(raf);stopAmbience();
+      ui.overlay.style.display='flex';ui.start.style.display='none';ui.message.style.display='none';ui.admin.style.display='none';ui.pause.style.display='block';
+      updateActionButtons();
+      return;
+    }
+    if(state==='paused')resumeGame();
+  }
+  function resumeGame(){
+    if(state!=='paused')return;
+    state='playing';ui.pause.style.display='none';ui.overlay.style.display='none';
+    lastTick=performance.now();if(audioEnabled)startAmbience();
+    cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);updateUI();
+  }
+  function openAdmin(){
+    if(state!=='menu')return;adminProgress=0;ui.overlay.style.display='flex';ui.start.style.display='none';ui.message.style.display='none';ui.pause.style.display='none';ui.admin.style.display='block';
+  }
+  function setWarning(message){ui.warning.textContent=message||'MOVIMIENTO DETECTADO';ui.warning.style.display=message?'block':'none';}
+  function updateUI(){
+    ui.night.textContent=customMode?'PERSONALIZADA':night;
+    const hourIndex=Math.min(5,Math.floor(elapsed/60));ui.hour.textContent=elapsed>=NIGHT_GAME_SECONDS?'6 AM':['12 AM','1 AM','2 AM','3 AM','4 AM','5 AM'][hourIndex];
+    ui.power.textContent=Math.ceil(power)+'%';ui.bar.style.width=power+'%';
+    ui.label.textContent=monitor?'CCTV · '+cameraNames[selectedCam]:'OFICINA PRESIDENCIAL';
+    if(state==='playing'&&!monitor&&!blackout){
+      const threat=enemies.some(e=>e.room==='left'||e.room==='right')||foxRunning||goldenOfficeActive;
+      if(threat)setWarning('MOVIMIENTO CERCA DEL DESPACHO');else setWarning('');
+    }else if(monitor||state!=='playing')setWarning('');
+    updateActionButtons();
+  }
+  function retreat(enemy){
+    const def=enemyDefs.find(d=>d.id===enemy.id);enemy.index=Math.max(0,def.path.length-2);enemy.room=def.path[enemy.index];
+    enemy.atDoorAt=null;enemy.blockedAt=null;enemy.nextMove=elapsed+rand(25,37);
+  }
+  function moveEnemy(enemy){
+    const def=enemyDefs.find(d=>d.id===enemy.id);
+    if(enemy.index<def.path.length-1){enemy.index++;enemy.room=def.path[enemy.index];if(enemy.room==='left'||enemy.room==='right'){enemy.atDoorAt=elapsed;enemy.blockedAt=null;}}
+  }
+  function showGameOver(reason,title='¡GOLPE DE ESTADO!',outcome='lost'){
+    stopAmbience();state=outcome;activeJumpscareId=null;monitor=false;ui.cameraControls.hidden=true;ui.officeControls.hidden=true;
+    ui.death.classList.remove('show');ui.overlay.style.display='flex';ui.start.style.display='none';ui.admin.style.display='none';ui.pause.style.display='none';ui.message.style.display='block';
+    ui.messageTitle.textContent=title;ui.messageText.textContent=reason;
+    ui.continueBtn.textContent=outcome==='secret'?'VOLVER AL MENÚ':(customMode?'REINTENTAR':'REINTENTAR NOCHE '+night);
+    updateActionButtons();
+  }
+  function fallbackPortrait(id){
+    const colors={viz:'#76503b',kei:'#d6ad37',fuj:'#d4ad32',alan:'#a83a31',cas:'#6251a0'};
+    const initials={viz:'MV',kei:'KF',fuj:'AF',alan:'AG',cas:'PC'};
+    const col=colors[id]||'#454b55',txt=initials[id]||'??';
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="900" viewBox="0 0 800 900"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${col}"/><stop offset="1" stop-color="#101216"/></linearGradient></defs><rect width="800" height="900" fill="url(#g)"/><path d="M145 900Q150 570 400 550Q650 570 655 900" fill="#1d232b"/><ellipse cx="400" cy="320" rx="205" ry="245" fill="#b98e70"/><path d="M190 300Q205 55 415 65Q640 88 614 310Q540 190 420 195Q295 185 190 300" fill="#302a25"/><ellipse cx="325" cy="330" rx="28" ry="18" fill="#171717"/><ellipse cx="475" cy="330" rx="28" ry="18" fill="#171717"/><path d="M330 440Q400 475 470 440" fill="none" stroke="#35211e" stroke-width="18"/><text x="400" y="790" fill="#fff" font-family="Arial" font-size="116" font-weight="bold" text-anchor="middle">${txt}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  }
+  function startJumpscare(id,reason,title='¡GOLPE DE ESTADO!',outcome='lost'){
+    if(state!=='playing'&&!(state==='menu'&&outcome==='secret'))return;
+    playJumpscare();if(deathTimer)clearTimeout(deathTimer);
+    state='jumpscare';activeJumpscareId=id;monitor=false;ui.cameraControls.hidden=true;ui.officeControls.hidden=true;ui.overlay.style.display='none';
+    const img=portraits[id];ui.deathImage.src=img&&img.complete&&img.naturalWidth?img.src:fallbackPortrait(id);
+    ui.death.querySelector('.death-caption').textContent=id==='kei'?'KEIKO':(enemyDefs.find(e=>e.id===id)?.name||'¡GOLPE DE ESTADO!');
+    ui.death.classList.remove('show');void ui.death.offsetWidth;ui.death.classList.add('show');updateActionButtons();
+    deathTimer=setTimeout(()=>showGameOver(reason,title,outcome),1120);
+  }
+  function lose(reason,enemyId=null){if(state!=='playing')return;if(enemyId)startJumpscare(enemyId,reason);else showGameOver(reason,'¡GOLPE DE ESTADO!');}
+  function checkDoorEnemy(enemy){
+    const closed=enemy.room==='left'?leftClosed:rightClosed;
+    if(closed){if(enemy.blockedAt===null)enemy.blockedAt=elapsed;if(elapsed-enemy.blockedAt>1.8)retreat(enemy);return;}
+    if(enemy.atDoorAt!==null&&elapsed-enemy.atDoorAt>4.8)lose(enemy.name+' entró al despacho presidencial.',enemy.id);
+  }
+  function update(dt){
+    if(state!=='playing')return;
+    elapsed+=dt;
+    if(goldenAttackAt!==null&&elapsed>=goldenAttackAt){lose('Keiko apareció en el despacho como Golden Freddy.','kei');return;}
+    if(!blackout){
+      let drain=.12;if(monitor)drain+=.085;if(leftClosed)drain+=.075;if(rightClosed)drain+=.075;if(leftLight)drain+=.035;if(rightLight)drain+=.035;
+      power=Math.max(0,power-drain*dt);
+      if(power<=0){playPowerDown();stopAmbience();blackout=true;monitor=false;leftClosed=false;rightClosed=false;leftLight=false;rightLight=false;ui.cameraControls.hidden=true;blackoutDeadline=elapsed+rand(7,11);updateUI();}
+      for(const enemy of enemies){
+        if(enemy.id==='alan')continue;
+        if(enemy.room==='left'||enemy.room==='right'){checkDoorEnemy(enemy);if(state!=='playing')return;continue;}
+        if(elapsed>=enemy.nextMove){
+          const watched=monitor&&selectedCam===enemy.room;
+          if(!watched||Math.random()<.28)moveEnemy(enemy);
+          enemy.nextMove=nextMoveTime(enemy);
+        }
+      }
+      const foxyAI=aiLevel('alan');
+      if(foxyAI<=0)foxCharge=0;
+      else if(!foxRunning){
+        if(monitor&&selectedCam==='balcon')foxCharge=Math.max(0,foxCharge-dt*.006);
+        else foxCharge+=dt*(.0010+foxyAI*.00045);
+        if(foxCharge>=1){foxRunning=true;foxRunAt=elapsed;setWarning('¡ALGUIEN CORRE DESDE EL BALCÓN!');}
+      }else if(elapsed-foxRunAt>5.5){
+        if(leftClosed){foxRunning=false;foxCharge=.20;}else{lose('Alan García irrumpió desde el balcón.', 'alan');return;}
+      }
+      if(goldenOfficeActive&&goldenAttackAt!==null&&elapsed>=goldenAttackAt){lose('No levantaste las cámaras a tiempo. Keiko te encontró.','kei');return;}
+    }else if(elapsed>=blackoutDeadline){lose('La energía se agotó y el despacho quedó a oscuras.');return;}
+    if(elapsed>=NIGHT_GAME_SECONDS){winNight();return;}
+    updateUI();
+  }
+  function winNight(){
+    if(state!=='playing')return;playWin();stopAmbience();state='won';monitor=false;ui.cameraControls.hidden=true;ui.officeControls.hidden=true;
+    ui.overlay.style.display='flex';ui.start.style.display='none';ui.admin.style.display='none';ui.pause.style.display='none';ui.message.style.display='block';
+    if(customMode){ui.messageTitle.textContent='NOCHE PERSONALIZADA SUPERADA';ui.messageText.textContent='Has sobrevivido a tu configuración.';ui.continueBtn.textContent='VOLVER AL MENÚ';}
+    else if(night===5){ui.messageTitle.textContent='¡SOBREVIVISTE LAS CINCO NOCHES!';ui.messageText.textContent='El Palacio vuelve a estar en calma... por ahora.';ui.continueBtn.textContent='VOLVER AL MENÚ';}
+    else{ui.messageTitle.textContent='NOCHE '+night+' SUPERADA';ui.messageText.textContent='Son las 6 AM. Has protegido el Palacio. Mañana será más difícil.';ui.continueBtn.textContent='SIGUIENTE NOCHE';}
+    updateActionButtons();
+  }
+  function readAI(id){const input=$(id);return clamp(Math.round(Number(input.value)||0),0,20);}
+  function startCustomNight(){
+    const vals={viz:readAI('aiViz'),cas:readAI('aiCas'),fuj:readAI('aiFuj'),alan:readAI('aiAlan')};
+    if([vals.viz,vals.cas,vals.fuj,vals.alan].join(',')==='1,9,8,7'){
+      startJumpscare('kei','El código 1-9-8-7 ha invocado a Keiko como Golden Freddy.','EASTER EGG 1987','secret');return;
+    }
+    stopAmbience();ensureAudio();customAI=vals;customMode=true;night=7;resetNight();state='playing';ui.pause.style.display='none';ui.overlay.style.display='none';startAmbience();lastTick=performance.now();raf=requestAnimationFrame(loop);updateUI();
+  }
+  function toggleLight(side){
+    if(state!=='playing'||blackout||monitor)return;
+    if(side==='left')leftLight=!leftLight;else rightLight=!rightLight;
+    playLightSound(side==='left'?leftLight:rightLight);updateUI();
+  }
+  function toggleDoor(side){
+    if(state!=='playing'||blackout||monitor)return;
+    if(side==='left')leftClosed=!leftClosed;else rightClosed=!rightClosed;
+    playDoorSound(side,side==='left'?leftClosed:rightClosed);updateUI();
+  }
+  function toggleMonitor(){
+    if(state!=='playing'||blackout)return;
+    playMonitorSound(!monitor);
+    if(monitor){
+      if(goldenPoster){goldenPoster=false;goldenOfficeActive=true;goldenAttackAt=elapsed+5.2;}
+      monitor=false;ui.cameraControls.hidden=true;
+    }else{
+      monitor=true;
+      if(goldenOfficeActive){goldenOfficeActive=false;goldenAttackAt=null;}
+      leftLight=false;rightLight=false;ui.cameraControls.hidden=false;
+    }
+    updateUI();
+  }
+  function chooseCam(camera){
+    if(state!=='playing'||!monitor||!cameraNames[camera])return;
+    if(selectedCam!==camera)playCameraSwitch();selectedCam=camera;
+    // Aparición extremadamente rara en la CAM 2B, como el retrato de Golden Freddy en FNAF 1.
+    if(camera==='pasillo'&&!goldenFound&&Math.random()<.0012){goldenPoster=true;goldenFound=true;}
+    updateUI();
+  }
+  function bindEvents(){
+    ui.startBtn.addEventListener('click',start);
+    ui.leftLight.addEventListener('click',()=>toggleLight('left'));
+    ui.rightLight.addEventListener('click',()=>toggleLight('right'));
+    ui.leftDoor.addEventListener('click',()=>toggleDoor('left'));
+    ui.rightDoor.addEventListener('click',()=>toggleDoor('right'));
+    ui.monitor.addEventListener('click',toggleMonitor);
+    ui.monitorClose.addEventListener('click',toggleMonitor);
+    ui.sound.addEventListener('click',toggleAudio);
+    ui.pauseBtn.addEventListener('click',pauseGame);
+    ui.resumeBtn.addEventListener('click',resumeGame);
+    ui.pauseMenuBtn.addEventListener('click',returnToTitle);
+    document.querySelectorAll('[data-cam]').forEach(button=>button.addEventListener('click',()=>chooseCam(button.dataset.cam)));
+    $('readyCustom').addEventListener('click',startCustomNight);
+    $('adminBack').addEventListener('click',()=>{ui.admin.style.display='none';ui.start.style.display='block';adminProgress=0;});
+    ui.continueBtn.addEventListener('click',()=>{
+      if(state==='secret'){returnToTitle();return;}
+      if(state==='lost'){
+        if(deathTimer){clearTimeout(deathTimer);deathTimer=null;}resetNight();state='playing';ui.overlay.style.display='none';startAmbience();lastTick=performance.now();raf=requestAnimationFrame(loop);updateUI();
+      }else if(state==='won')beginNextNight();
+    });
+    const adminCombo=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a','Enter'];
+    window.addEventListener('keydown',event=>{
+      if(event.repeat)return;
+      if(state==='menu'){
+        const key=event.key.length===1?event.key.toLowerCase():event.key;
+        if(adminCombo.includes(key))event.preventDefault();
+        if(key===adminCombo[adminProgress])adminProgress++;else adminProgress=(key===adminCombo[0]?1:0);
+        if(adminProgress===adminCombo.length){adminProgress=0;openAdmin();return;}
+      }else{
+        // El código del modo admin no acumula teclas fuera del menú principal.
+        adminProgress=0;
+      }
+      if(state==='playing'){
+        const key=event.key.toLowerCase();
+        if(key==='p'||key==='escape'){event.preventDefault();pauseGame();return;}
+        if(key==='q')toggleLight('left');if(key==='e')toggleLight('right');
+        if(key==='a')toggleDoor('left');if(key==='d')toggleDoor('right');
+        if(key===' '){event.preventDefault();toggleMonitor();}
+      }
+    });
+    // Interacción directa con la oficina: un toque en el lateral enciende la luz;
+    // un doble clic/toque en la misma puerta la abre o la cierra. La pantalla del
+    // portátil también levanta el monitor de cámaras. Los botones inferiores siguen disponibles.
+    let lastDoorTap={side:null,time:0};
+    canvas.addEventListener('click',event=>{
+      if(state!=='playing'||blackout)return;
+      const bounds=canvas.getBoundingClientRect();
+      const x=(event.clientX-bounds.left)*960/bounds.width;
+      const y=(event.clientY-bounds.top)*540/bounds.height;
+
+      // Pantalla del portátil sobre el escritorio presidencial.
+      if(!monitor && x>=412 && x<=556 && y>=288 && y<=372){
+        lastDoorTap={side:null,time:0};
+        toggleMonitor();
+        return;
+      }
+      if(monitor)return;
+
+      // Zonas visibles de las puertas izquierda y derecha.
+      if(y>=90 && y<=400 && (x<=125 || x>=835)){
+        const side=x<=125?'left':'right';
+        const now=performance.now();
+        const isDouble=event.detail>=2 || (lastDoorTap.side===side && now-lastDoorTap.time<=380);
+        if(isDouble){
+          lastDoorTap={side:null,time:0};
+          toggleDoor(side);
+        }else{
+          lastDoorTap={side,time:now};
+          toggleLight(side);
+        }
+      }else{
+        lastDoorTap={side:null,time:0};
+      }
+    });
+  }
+
+  // Renderizado 2D de la oficina y de las cámaras.
+  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+  function line(x1,y1,x2,y2,color='#000',width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+  function text(value,x,y,size=18,color='#eee',align='left'){ctx.fillStyle=color;ctx.font=`bold ${size}px Arial`;ctx.textAlign=align;ctx.fillText(value,x,y);}
+  function roundRect(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+  function drawFlag(x,y,scale=1){rect(x,y,20*scale,36*scale,'#eee');rect(x,y,7*scale,36*scale,'#c52d36');rect(x+13*scale,y,7*scale,36*scale,'#c52d36');}
+  function drawPortrait(id,x,y,w,h){
+    const img=portraits[id];ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,7);ctx.clip();rect(x,y,w,h,'#252a30');
+    if(img&&img.complete&&img.naturalWidth){const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);}
+    else{
+      const colors={viz:'#76503b',kei:'#d6ad37',fuj:'#d4ad32',alan:'#a83a31',cas:'#6251a0'};
+      const initials={viz:'MV',kei:'KF',fuj:'AF',alan:'AG',cas:'PC'};
+      rect(x+5,y+5,w-10,h-10,colors[id]||'#555');ctx.fillStyle='#d7c7aa';ctx.beginPath();ctx.ellipse(x+w/2,y+h*.39,w*.23,h*.26,0,0,Math.PI*2);ctx.fill();rect(x+w*.27,y+h*.65,w*.46,h*.31,'#1b2027');
+      text(initials[id]||'??',x+w/2,y+h*.57,Math.max(10,w*.17),'#fff','center');
+    }
+    ctx.restore();ctx.strokeStyle=id==='kei'?'#ffe47d':'#bba77a';ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);
+  }
+  function drawMascot(x,y,def,scale=1){
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.shadowColor='#000';ctx.shadowBlur=12;const color=def.color;
+    roundRect(-34,-4,68,75,12,color);roundRect(-43,8,18,46,5,'#393b3e');roundRect(25,8,18,46,5,'#393b3e');
+    roundRect(-27,18,54,42,5,'#34383d');roundRect(-21,24,42,30,4,color);
+    roundRect(-37,-78,74,78,13,'#292e33');
+    if(def.kind==='bear'||def.kind==='golden'){ctx.fillStyle=color;ctx.beginPath();ctx.arc(-25,-73,13,0,Math.PI*2);ctx.arc(25,-73,13,0,Math.PI*2);ctx.fill();roundRect(-13,-94,26,13,3,'#17191d');}
+    if(def.kind==='bird'){ctx.fillStyle=color;ctx.beginPath();ctx.arc(-25,-72,12,0,Math.PI*2);ctx.arc(25,-72,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d9a53d';ctx.beginPath();ctx.moveTo(-9,-45);ctx.lineTo(9,-45);ctx.lineTo(0,-30);ctx.fill();}
+    if(def.kind==='rabbit'){roundRect(-31,-118,18,47,8,color);roundRect(13,-118,18,47,8,color);}
+    if(def.kind==='fox'){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-30,-69);ctx.lineTo(-20,-112);ctx.lineTo(-5,-76);ctx.fill();ctx.beginPath();ctx.moveTo(9,-76);ctx.lineTo(27,-112);ctx.lineTo(31,-64);ctx.fill();}
+    drawPortrait(def.id,-29,-75,58,64);
+    ctx.shadowColor='#ff3028';ctx.shadowBlur=10;ctx.fillStyle='#ff4a3d';ctx.fillRect(-23,-49,5,4);ctx.fillRect(18,-49,5,4);ctx.shadowBlur=0;
+    roundRect(-13,62,26,13,3,'#25282c');ctx.restore();text(def.name,x,y+91*scale,Math.max(9,10*scale),'#ffe1ad','center');
+  }
+  function drawDoorEnemy(side){
+    let enemy=enemies.find(item=>item.room===side);if(side==='left'&&foxRunning)enemy={id:'alan'};
+    if(!enemy)return;const def=enemy.id==='kei'?goldenDef:enemyDefs.find(item=>item.id===enemy.id);if(def)drawMascot(side==='left'?58:902,280,def,1.17);
+  }
+  function drawOffice(){
+    const gradient=ctx.createLinearGradient(0,0,0,540);gradient.addColorStop(0,'#342d2b');gradient.addColorStop(.58,'#282322');gradient.addColorStop(1,'#131719');rect(0,0,960,540,gradient);
+    rect(0,0,960,22,'#161719');rect(0,22,960,8,'#9a7543');rect(0,390,960,150,'#17191b');
+    for(let x=30;x<960;x+=150){rect(x,55,8,315,'#5b4434');rect(x+8,55,112,315,'#45342b');rect(x+120,55,8,315,'#5b4434');rect(x+8,55,112,8,'#947047');}
+    rect(396,55,168,125,'#171513');rect(402,61,156,113,'#b28a4c');rect(410,69,140,97,'#42372b');drawFlag(471,91,1.55);
+    rect(0,90,118,310,'#080b10');rect(842,90,118,310,'#080b10');rect(0,90,118,12,'#76593a');rect(842,90,118,12,'#76593a');rect(0,388,120,10,'#8a6a42');rect(840,388,120,10,'#8a6a42');
+    if(leftLight&&!leftClosed){rect(0,105,118,280,'#8c744b');ctx.fillStyle='#f8d89b40';ctx.beginPath();ctx.moveTo(0,105);ctx.lineTo(300,260);ctx.lineTo(300,390);ctx.lineTo(0,390);ctx.fill();drawDoorEnemy('left');}
+    if(rightLight&&!rightClosed){rect(842,105,118,280,'#8c744b');ctx.fillStyle='#f8d89b40';ctx.beginPath();ctx.moveTo(960,105);ctx.lineTo(660,260);ctx.lineTo(660,390);ctx.lineTo(960,390);ctx.fill();drawDoorEnemy('right');}
+    if(leftClosed){rect(5,105,108,280,'#4c4540');for(let y=120;y<380;y+=28)line(8,y,110,y,'#87735c',3);rect(98,230,5,25,'#d7b96d');}
+    if(rightClosed){rect(847,105,108,280,'#4c4540');for(let y=120;y<380;y+=28)line(850,y,952,y,'#87735c',3);rect(850,230,5,25,'#d7b96d');}
+    for(let x=0;x<960;x+=80){line(x,390,x-90,540,'#554b40',1);line(x,390,x+80,540,'#554b40',1);}for(let y=410;y<540;y+=32)line(0,y,960,y,'#51473d',1);
+    // Escritorio presidencial y monitor.
+    rect(258,352,444,22,'#4b2c20');rect(280,374,30,119,'#271b16');rect(650,374,30,119,'#271b16');rect(252,346,456,9,'#95683b');
+    roundRect(416,292,136,78,5,'#0b1016');roundRect(423,299,122,61,3,'#24333c');rect(433,309,102,42,'#182c35');rect(481,360,7,13,'#8e7448');rect(462,372,46,5,'#ad8950');
+    rect(565,340,68,8,'#eee2c8');rect(575,327,46,11,'#a63b32');rect(350,320,8,27,'#c0a36c');rect(334,314,40,7,'#d3b777');
+    rect(444,392,72,75,'#45231f');rect(457,460,46,35,'#221919');
+    ctx.fillStyle='#d9c89f';ctx.beginPath();ctx.arc(790,82,26,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#382d23';ctx.lineWidth=4;ctx.stroke();line(790,82,790,64,'#382d23',3);line(790,82,803,88,'#382d23',3);
+    if(blackout)rect(0,0,960,540,'#000b');
+    if(goldenOfficeActive){rect(0,0,960,540,'#0009');drawMascot(480,330,goldenDef,2.1);text("IT'S ME",480,90,28,'#f3d86d','center');}
+    // Luz ambiental baja y viñeta para acercar la oficina al tono de FNAF clásico.
+    const officeShade=ctx.createRadialGradient(480,245,110,480,265,690);
+    officeShade.addColorStop(0,'rgba(0,0,0,0.08)');
+    officeShade.addColorStop(.58,'rgba(0,0,0,0.18)');
+    officeShade.addColorStop(1,'rgba(0,0,0,0.40)');
+    ctx.fillStyle=officeShade;ctx.fillRect(0,0,960,540);
+  }
+  function drawCamera(){
+    const room=selectedCam;let bg='#25292a';if(room==='salon')bg='#43372b';if(room==='comedor')bg='#3b3026';if(room==='archivo')bg='#33302a';if(room==='prensa')bg='#333b40';if(room==='balcon')bg='#202d35';if(room==='pasillo')bg='#292b30';rect(0,0,960,540,bg);
+    rect(0,0,960,27,'#05080bdc');text('CCTV // '+cameraNames[room],20,19,13,'#e7e9d9');
+    for(let x=0;x<960;x+=120){rect(x,55,7,340,'#16191b');rect(x+7,55,105,340,'#62513d');rect(x+112,55,8,340,'#16191b');}
+    rect(0,395,960,145,'#1b1b1c');for(let y=410;y<540;y+=25)line(0,y,960,y,'#554b40',1);
+    if(room==='salon'){rect(325,110,310,190,'#8e7048');rect(340,125,280,160,'#211c19');drawFlag(470,154,2.2);text('SALÓN DE HONOR',480,345,20,'#ead5ab','center');}
+    if(room==='comedor'){for(const x of [220,480,740]){rect(x-65,260,130,20,'#75452b');rect(x-55,280,12,60,'#33241c');rect(x+43,280,12,60,'#33241c');}text('COMEDOR PRESIDENCIAL',480,180,19,'#e9d4aa','center');}
+    if(room==='archivo'){for(const x of [130,350,570,790]){rect(x,90,105,280,'#241d18');for(let y=120;y<345;y+=55){rect(x+7,y,91,8,'#a07948');for(let j=0;j<5;j++)rect(x+10+j*17,y-30,13,30,['#87483d','#42606a','#80673b'][j%3]);}}text('ARCHIVO HISTÓRICO',480,440,17,'#d7c69f','center');}
+    if(room==='prensa'){rect(230,165,500,150,'#15191e');text('CONFERENCIA DE PRENSA',480,250,26,'#d8dfe2','center');rect(350,340,260,18,'#654332');}
+    if(room==='balcon'){rect(0,70,960,280,'#172b39');for(let x=50;x<960;x+=100)rect(x,80,10,270,'#574b3b');rect(0,350,960,38,'#8c7049');text('BALCÓN DEL PALACIO',480,440,19,'#d5c69e','center');}
+    if(room==='pasillo'){rect(300,80,360,310,'#16191c');for(let x=330;x<660;x+=90)rect(x,95,7,275,'#846643');text('PASILLO CENTRAL',480,450,19,'#d5c69e','center');}
+    const here=enemies.filter(enemy=>enemy.room===room);here.forEach((enemy,index)=>{const def=enemyDefs.find(d=>d.id===enemy.id);if(def)drawMascot(480+(index-(here.length-1)/2)*180,280,def,1.55);});
+    if(room==='balcon'&&foxCharge>.15){rect(790,90,120,12,'#080b0d');rect(790,90,120*clamp(foxCharge,0,1),12,'#b33b32');}
+    if(room==='pasillo'&&goldenPoster){ctx.save();ctx.shadowColor='#ffe36b';ctx.shadowBlur=22;drawPortrait('kei',690,84,150,170);ctx.restore();text("IT'S ME",765,280,20,'#f4d36f','center');}
+    const cameraShade=ctx.createRadialGradient(480,260,100,480,270,720);
+    cameraShade.addColorStop(0,'rgba(0,0,0,0.16)');
+    cameraShade.addColorStop(.62,'rgba(0,0,0,0.29)');
+    cameraShade.addColorStop(1,'rgba(0,0,0,0.52)');
+    ctx.fillStyle=cameraShade;ctx.fillRect(0,0,960,540);
+    ctx.fillStyle='#fff';for(let i=0;i<75;i++){ctx.globalAlpha=Math.random()*.075;ctx.fillRect(Math.random()*960,Math.random()*540,rand(1,4),1);}ctx.globalAlpha=1;text('SEÑAL INESTABLE',940,520,11,'#c4d0d0','right');
+  }
+  function draw(){ctx.clearRect(0,0,960,540);if(monitor&&!blackout)drawCamera();else drawOffice();}
+  function loop(timestamp){
+    if(state!=='playing')return;
+    const realDt=Math.min(.1,Math.max(0,(timestamp-lastTick)/1000));
+    lastTick=timestamp;
+    // Todos los sistemas basados en elapsed avanzan al doble: reloj, IA y presupuesto.
+    update(realDt*TIME_SCALE);
+    draw();
+    if(state==='playing')raf=requestAnimationFrame(loop);
+  }
+
+  bindEvents();resetNight();draw();updateUI();updateSoundButton();ui.pause.style.display='none';ui.officeControls.hidden=true;ui.cameraControls.hidden=true;
+})();
+</script>
+</body>
+</html>
