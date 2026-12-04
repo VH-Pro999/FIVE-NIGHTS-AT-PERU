@@ -304,11 +304,19 @@ h1{color:#fff0f1;text-shadow:0 0 6px #f52b49,3px 3px #710d20,0 0 24px #a10c27;le
   Object.entries(imageUrls).forEach(([id,urls])=>loadPortrait(id,urls));
   updatePortraitStatus();
 
+  // Cada animatrónico utiliza un pequeño mapa de rutas, no una secuencia fija.
+  // Los cruces y las bifurcaciones hacen que sus desplazamientos sean independientes.
   const enemyDefs=[
-    {id:'viz',name:'VIZCARRA',role:'FREDDY',kind:'bear',color:'#76503b',path:['salon','archivo','pasillo','right'],minMove:42,maxMove:58},
-    {id:'fuj',name:'ALBERTO FUJIMORI',role:'CHICA',kind:'bird',color:'#d4ad32',path:['comedor','archivo','pasillo','right'],minMove:43,maxMove:61},
-    {id:'cas',name:'CASTILLO',role:'BONNIE',kind:'rabbit',color:'#6251a0',path:['prensa','salon','pasillo','left'],minMove:40,maxMove:57},
-    {id:'alan',name:'ALAN GARCÍA',role:'FOXY',kind:'fox',color:'#a83a31',path:['balcon','pasillo','left'],minMove:1,maxMove:1}
+    {id:'viz',name:'VIZCARRA',role:'FREDDY',kind:'bear',color:'#76503b',startRoom:'salon',doorSide:'right',minMove:42,maxMove:58,backtrackChance:.25,doorBias:1.18,routes:{
+      salon:['archivo','prensa'],archivo:['salon','comedor','prensa','pasillo'],comedor:['archivo','pasillo'],prensa:['salon','archivo','pasillo'],pasillo:['archivo','salon','right'],right:['pasillo','archivo','comedor']
+    }},
+    {id:'fuj',name:'ALBERTO FUJIMORI',role:'CHICA',kind:'bird',color:'#d4ad32',startRoom:'comedor',doorSide:'right',minMove:43,maxMove:61,backtrackChance:.18,doorBias:1.08,routes:{
+      comedor:['archivo','salon'],archivo:['comedor','prensa','pasillo','salon'],salon:['archivo','prensa','pasillo'],prensa:['salon','archivo','pasillo'],pasillo:['archivo','comedor','right'],right:['pasillo','archivo','comedor']
+    }},
+    {id:'cas',name:'CASTILLO',role:'BONNIE',kind:'rabbit',color:'#6251a0',startRoom:'prensa',doorSide:'left',minMove:40,maxMove:57,backtrackChance:.30,doorBias:1.22,routes:{
+      prensa:['archivo','salon'],salon:['prensa','archivo','pasillo'],archivo:['prensa','salon','comedor','pasillo'],comedor:['archivo','pasillo'],pasillo:['prensa','archivo','left'],left:['pasillo','prensa','salon']
+    }},
+    {id:'alan',name:'ALAN GARCÍA',role:'FOXY',kind:'fox',color:'#a83a31',startRoom:'balcon',doorSide:'left',minMove:1,maxMove:1,backtrackChance:0,doorBias:1,routes:{}}
   ];
   const goldenDef={id:'kei',name:'KEIKO',role:'GOLDEN FREDDY',kind:'golden',color:'#d6ad37'};
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -318,7 +326,7 @@ h1{color:#fff0f1;text-shadow:0 0 6px #f52b49,3px 3px #710d20,0 0 24px #a10c27;le
 
   let state='menu',night=1,elapsed=0,power=100,lastTick=0;
   let monitor=false,selectedCam='salon',leftClosed=false,rightClosed=false,leftLight=false,rightLight=false;
-  let foxCharge=0,foxRunning=false,foxRunAt=0,blackout=false,blackoutDeadline=0;
+  let foxCharge=0,foxRunning=false,foxRunAt=0,foxBlockedAt=null,foxAttackDelay=4.2,foxRetreatDelay=2.6,foxCooldownUntil=0,blackout=false,blackoutDeadline=0;
   let goldenPoster=false,goldenOfficeActive=false,goldenAttackAt=null,goldenFound=false;
   let enemies=[],customMode=false,customAI=null,adminProgress=0,deathTimer=null,raf=0;
 
@@ -423,9 +431,12 @@ h1{color:#fff0f1;text-shadow:0 0 6px #f52b49,3px 3px #710d20,0 0 24px #a10c27;le
   }
   function resetNight(){
     elapsed=0;power=100;monitor=false;selectedCam='salon';leftClosed=false;rightClosed=false;leftLight=false;rightLight=false;
-    foxCharge=0;foxRunning=false;foxRunAt=0;blackout=false;blackoutDeadline=0;
+    foxCharge=0;foxRunning=false;foxRunAt=0;foxBlockedAt=null;foxAttackDelay=4.2;foxRetreatDelay=2.6;foxCooldownUntil=0;blackout=false;blackoutDeadline=0;
     goldenPoster=false;goldenOfficeActive=false;goldenAttackAt=null;goldenFound=false;
-    enemies=enemyDefs.map(def=>({...def,index:0,room:def.path[0],nextMove:nextMoveTime(def),atDoorAt:null,blockedAt:null}));
+    enemies=enemyDefs.filter(def=>def.id!=='alan').map(def=>({
+      ...def,room:def.startRoom,previousRoom:null,history:[],nextMove:nextMoveTime({id:def.id,minMove:def.minMove,maxMove:def.maxMove}),
+      atDoorAt:null,blockedAt:null,openAt:null,doorAttackDelay:rand(2.7,5.1),doorBlockDelay:rand(2.8,4.8)
+    }));
     setWarning('');draw();updateUI();
   }
   function start(){
@@ -473,13 +484,47 @@ h1{color:#fff0f1;text-shadow:0 0 6px #f52b49,3px 3px #710d20,0 0 24px #a10c27;le
     }else if(monitor||state!=='playing')setWarning('');
     updateActionButtons();
   }
+  function pickNextRoom(enemy,options){
+    if(!options||!options.length)return null;
+    const recent=new Set((enemy.history||[]).slice(-2));
+    let candidates=options.filter(room=>!recent.has(room));
+    // A veces pueden volver sobre sus pasos, pero no quedan atrapados en un bucle fijo.
+    if(!candidates.length||Math.random()<((enemy.backtrackChance??.24)))candidates=options.slice();
+    const def=enemyDefs.find(item=>item.id===enemy.id);
+    const weighted=candidates.map(room=>({room,weight:(room===def.doorSide?def.doorBias||1:1)*(room==='pasillo'?1.12:1)}));
+    const total=weighted.reduce((sum,item)=>sum+item.weight,0);let roll=Math.random()*total;
+    for(const item of weighted){roll-=item.weight;if(roll<=0)return item.room;}
+    return weighted[weighted.length-1].room;
+  }
   function retreat(enemy){
-    const def=enemyDefs.find(d=>d.id===enemy.id);enemy.index=Math.max(0,def.path.length-2);enemy.room=def.path[enemy.index];
-    enemy.atDoorAt=null;enemy.blockedAt=null;enemy.nextMove=elapsed+rand(25,37);
+    const def=enemyDefs.find(item=>item.id===enemy.id);
+    const doorRoom=enemy.room;
+    const options=def.routes[doorRoom]||['pasillo'];
+    const alternatives=options.filter(room=>room!==enemy.previousRoom);
+    // Normalmente retroceden por donde vinieron; a veces cambian a otra sala.
+    const goBack=enemy.previousRoom&&Math.random()<.62;
+    const destination=goBack?enemy.previousRoom:pickNextRoom(enemy,alternatives.length?alternatives:options);
+    enemy.history.push(doorRoom);enemy.history=enemy.history.slice(-5);
+    enemy.previousRoom=doorRoom;enemy.room=destination||'pasillo';
+    enemy.atDoorAt=null;enemy.blockedAt=null;enemy.openAt=null;
+    enemy.nextMove=elapsed+rand(13,25);
+    enemy.doorAttackDelay=rand(2.7,5.1);enemy.doorBlockDelay=rand(2.8,4.8);
   }
   function moveEnemy(enemy){
-    const def=enemyDefs.find(d=>d.id===enemy.id);
-    if(enemy.index<def.path.length-1){enemy.index++;enemy.room=def.path[enemy.index];if(enemy.room==='left'||enemy.room==='right'){enemy.atDoorAt=elapsed;enemy.blockedAt=null;}}
+    const def=enemyDefs.find(item=>item.id===enemy.id);
+    if(!def||enemy.room==='left'||enemy.room==='right')return;
+    const options=def.routes[enemy.room]||[];
+    const destination=pickNextRoom(enemy,options);
+    if(!destination)return;
+    const oldRoom=enemy.room;
+    enemy.history.push(oldRoom);enemy.history=enemy.history.slice(-5);
+    enemy.previousRoom=oldRoom;enemy.room=destination;
+    if(destination==='left'||destination==='right'){
+      enemy.atDoorAt=elapsed;enemy.blockedAt=null;enemy.openAt=null;
+      enemy.doorAttackDelay=rand(2.7,5.1);enemy.doorBlockDelay=rand(2.8,4.8);
+    }else{
+      enemy.atDoorAt=null;enemy.blockedAt=null;enemy.openAt=null;
+    }
   }
   function showGameOver(reason,title='¡GOLPE DE ESTADO!',outcome='lost'){
     stopAmbience();state=outcome;activeJumpscareId=null;monitor=false;ui.cameraControls.hidden=true;ui.officeControls.hidden=true;
@@ -520,34 +565,60 @@ h1{color:#fff0f1;text-shadow:0 0 6px #f52b49,3px 3px #710d20,0 0 24px #a10c27;le
   function lose(reason,enemyId=null){if(state!=='playing')return;if(enemyId)startJumpscare(enemyId,reason);else showGameOver(reason,'¡GOLPE DE ESTADO!');}
   function checkDoorEnemy(enemy){
     const closed=enemy.room==='left'?leftClosed:rightClosed;
-    if(closed){if(enemy.blockedAt===null)enemy.blockedAt=elapsed;if(elapsed-enemy.blockedAt>1.8)retreat(enemy);return;}
-    if(enemy.atDoorAt!==null&&elapsed-enemy.atDoorAt>4.8)lose(enemy.name+' entró al despacho presidencial.',enemy.id);
+    if(closed){
+      if(enemy.blockedAt===null){enemy.blockedAt=elapsed;enemy.openAt=null;}
+      // Si la puerta sigue cerrada, el animatrónico se cansa, se retira o busca otra ruta.
+      if(elapsed-enemy.blockedAt>=(enemy.doorBlockDelay||3.4))retreat(enemy);
+      return;
+    }
+    // El tiempo de ataque cuenta solo mientras la puerta está abierta.
+    if(enemy.blockedAt!==null){enemy.blockedAt=null;enemy.openAt=elapsed;}
+    if(enemy.openAt===null)enemy.openAt=elapsed;
+    if(elapsed-enemy.openAt>=(enemy.doorAttackDelay||4.0))lose(enemy.name+' entró al despacho presidencial.',enemy.id);
   }
   function update(dt){
     if(state!=='playing')return;
     elapsed+=dt;
     if(goldenAttackAt!==null&&elapsed>=goldenAttackAt){lose('Keiko apareció en el despacho como Golden Freddy.','kei');return;}
     if(!blackout){
+      // El presupuesto se consume más rápido en cada noche de la campaña,
+      // como en el FNAF clásico: las noches avanzadas exigen administrar mejor los sistemas.
+      // La Noche Personalizada conserva la tarifa base para que dependa de la IA elegida.
       let drain=.12;if(monitor)drain+=.085;if(leftClosed)drain+=.075;if(rightClosed)drain+=.075;if(leftLight)drain+=.035;if(rightLight)drain+=.035;
-      power=Math.max(0,power-drain*dt);
+      const nightDrainMultiplier=customMode?1:1+((clamp(night,1,5)-1)*.08);
+      power=Math.max(0,power-drain*nightDrainMultiplier*dt);
       if(power<=0){playPowerDown();stopAmbience();blackout=true;monitor=false;leftClosed=false;rightClosed=false;leftLight=false;rightLight=false;ui.cameraControls.hidden=true;blackoutDeadline=elapsed+rand(7,11);updateUI();}
       for(const enemy of enemies){
         if(enemy.id==='alan')continue;
         if(enemy.room==='left'||enemy.room==='right'){checkDoorEnemy(enemy);if(state!=='playing')return;continue;}
         if(elapsed>=enemy.nextMove){
           const watched=monitor&&selectedCam===enemy.room;
-          if(!watched||Math.random()<.28)moveEnemy(enemy);
+          // Mirar directamente una sala puede frenarlos, pero no congela su IA.
+          if(!watched||Math.random()<.32)moveEnemy(enemy);
           enemy.nextMove=nextMoveTime(enemy);
         }
       }
       const foxyAI=aiLevel('alan');
-      if(foxyAI<=0)foxCharge=0;
+      if(foxyAI<=0){foxCharge=0;foxRunning=false;foxBlockedAt=null;}
       else if(!foxRunning){
-        if(monitor&&selectedCam==='balcon')foxCharge=Math.max(0,foxCharge-dt*.006);
-        else foxCharge+=dt*(.0010+foxyAI*.00045);
-        if(foxCharge>=1){foxRunning=true;foxRunAt=elapsed;setWarning('¡ALGUIEN CORRE DESDE EL BALCÓN!');}
-      }else if(elapsed-foxRunAt>5.5){
-        if(leftClosed){foxRunning=false;foxCharge=.20;}else{lose('Alan García irrumpió desde el balcón.', 'alan');return;}
+        if(elapsed>=foxCooldownUntil){
+          if(monitor&&selectedCam==='balcon')foxCharge=Math.max(0,foxCharge-dt*.006);
+          else foxCharge+=dt*(.0010+foxyAI*.00045);
+        }
+        if(foxCharge>=1){
+          foxRunning=true;foxRunAt=elapsed;foxBlockedAt=null;
+          foxAttackDelay=rand(3.2,5.0);foxRetreatDelay=rand(2.0,3.2);
+          setWarning('¡ALGUIEN CORRE DESDE EL BALCÓN!');
+        }
+      }else if(leftClosed){
+        // Foxy también retrocede si encuentra la puerta cerrada; no se queda acampando.
+        if(foxBlockedAt===null)foxBlockedAt=elapsed;
+        if(elapsed-foxBlockedAt>=foxRetreatDelay){
+          foxRunning=false;foxBlockedAt=null;foxCharge=rand(.12,.28);foxCooldownUntil=elapsed+rand(8,16);
+        }
+      }else{
+        foxBlockedAt=null;
+        if(elapsed-foxRunAt>=foxAttackDelay){lose('Alan García irrumpió desde el balcón.','alan');return;}
       }
       if(goldenOfficeActive&&goldenAttackAt!==null&&elapsed>=goldenAttackAt){lose('No levantaste las cámaras a tiempo. Keiko te encontró.','kei');return;}
     }else if(elapsed>=blackoutDeadline){lose('La energía se agotó y el despacho quedó a oscuras.');return;}
