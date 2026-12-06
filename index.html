@@ -602,13 +602,15 @@ h1{color:#fff0f1;text-shadow:0 0 6px #f52b49,3px 3px #710d20,0 0 24px #a10c27;le
       if(foxyAI<=0){foxCharge=0;foxRunning=false;foxBlockedAt=null;}
       else if(!foxRunning){
         if(elapsed>=foxCooldownUntil){
-          if(monitor&&selectedCam==='balcon')foxCharge=Math.max(0,foxCharge-dt*.006);
-          else foxCharge+=dt*(.0010+foxyAI*.00045);
+          // Foxy gana presencia antes: la carga aumenta según su IA y mirar el balcón
+          // la frena, pero no la reinicia por completo.
+          if(monitor&&selectedCam==='balcon')foxCharge=Math.max(0,foxCharge-dt*.0022);
+          else foxCharge+=dt*(.0032+foxyAI*.00095);
         }
         if(foxCharge>=1){
           foxRunning=true;foxRunAt=elapsed;foxBlockedAt=null;
           foxAttackDelay=rand(3.2,5.0);foxRetreatDelay=rand(2.0,3.2);
-          setWarning('¡ALGUIEN CORRE DESDE EL BALCÓN!');
+          setWarning('¡ALAN GARCÍA SALIÓ DEL BALCÓN! ¡CORRE HACIA LA PUERTA IZQUIERDA!');
         }
       }else if(leftClosed){
         // Foxy también retrocede si encuentra la puerta cerrada; no se queda acampando.
@@ -847,7 +849,33 @@ h1{color:#fff0f1;text-shadow:0 0 6px #f52b49,3px 3px #710d20,0 0 24px #a10c27;le
     if(room==='balcon'){rect(0,70,960,280,'#120910');for(let x=50;x<960;x+=100)rect(x,80,10,270,'#43121b');rect(0,350,960,38,'#5a101d');text('BALCÓN DEL PALACIO',480,440,19,'#c4adb2','center');}
     if(room==='pasillo'){rect(300,80,360,310,'#16191c');for(let x=330;x<660;x+=90)rect(x,95,7,275,'#671522');text('PASILLO CENTRAL',480,450,19,'#c4adb2','center');}
     const here=enemies.filter(enemy=>enemy.room===room);here.forEach((enemy,index)=>{const def=enemyDefs.find(d=>d.id===enemy.id);if(def)drawMascot(480+(index-(here.length-1)/2)*180,280,def,1.55);});
-    if(room==='balcon'&&foxCharge>.15){rect(790,90,120,12,'#080b0d');rect(790,90,120*clamp(foxCharge,0,1),12,'#b33b32');}
+    if(room==='balcon'){
+      const foxy=enemyDefs.find(enemy=>enemy.id==='alan');
+      const foxyAI=aiLevel('alan');
+      if(foxyRunning){
+        text('BALCÓN VACÍO',480,245,27,'#e52a43','center');
+        text('¡FOXY VIENE HACIA LA PUERTA IZQUIERDA!',480,282,15,'#f2c7ce','center');
+      }else if(foxyAI>0){
+        const progress=clamp(foxCharge,0,1);
+        // Foxy se deja ver cada vez más conforme abandona su cortina.
+        ctx.save();ctx.globalAlpha=.78+progress*.22;
+        drawMascot(480,285,foxy,1.02+progress*.22);
+        ctx.restore();
+        const curtainWidth=210*(1-progress);
+        rect(270,80,curtainWidth,300,'#4b101c');
+        rect(480,80,curtainWidth,300,'#4b101c');
+        for(let fold=0;fold<5;fold++){
+          const lx=278+fold*(curtainWidth/5),rx=488+fold*(curtainWidth/5);
+          if(curtainWidth>8){line(lx,82,lx,378,'#76202e',2);line(rx,82,rx,378,'#76202e',2);}
+        }
+        const status=progress<.34?'FOXY DETRÁS DE LA CORTINA':progress<.72?'FOXY SE ESTÁ ASOMANDO':'¡FOXY ESTÁ A PUNTO DE SALIR!';
+        text(status,480,425,16,progress>.72?'#ff626d':'#d8bfc4','center');
+        text('CARGA DE FOXY',790,78,10,'#d8bfc4','right');
+        rect(790,90,120,12,'#080b0d');rect(790,90,120*progress,12,'#b33b32');
+      }else{
+        text('BALCÓN EN SILENCIO',480,245,22,'#9b7f84','center');
+      }
+    }
     if(room==='pasillo'&&goldenPoster){ctx.save();ctx.shadowColor='#ffe36b';ctx.shadowBlur=22;drawPortrait('kei',690,84,150,170);ctx.restore();text("SOY YO",765,280,20,'#f4d36f','center');}
     const cameraShade=ctx.createRadialGradient(480,260,100,480,270,720);
     cameraShade.addColorStop(0,'rgba(0,0,0,0.16)');
